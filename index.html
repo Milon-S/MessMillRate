@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Mess Management — November 2026</title>
+<style>
+:root{--bg:#f0f9ff;--hdr:#0c4a6e;--acc:#0ea5e9;--grn:#16a34a;--red:#dc2626;--ylw:#d97706;--mut:#64748b;--bdr:#cbd5e1}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);font-size:13px;color:#1e293b}
+
+.topbar{background:linear-gradient(135deg,#0c4a6e,#0369a1,#0891b2);color:#fff;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;position:sticky;top:0;z-index:100;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.topbar h1{font-size:1rem;font-weight:700;flex:1}.topbar h1 span{color:#7dd3fc}
+.badge{background:rgba(16,185,129,.2);border:1px solid #34d399;color:#34d399;border-radius:20px;padding:3px 12px;font-size:.7rem;font-weight:700;letter-spacing:.06em}
+.ref{font-size:.7rem;color:#7dd3fc;white-space:nowrap}
+
+.stats{display:flex;flex-wrap:wrap;gap:9px;padding:12px 14px;background:#e0f2fe;border-bottom:2px solid #7dd3fc}
+.sc{background:#fff;border-radius:9px;padding:9px 14px;min-width:120px;flex:1 1 120px;max-width:200px;border-left:4px solid #0ea5e9;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.sc.g{border-color:#16a34a}.sc.r{border-color:#dc2626}.sc.y{border-color:#d97706}.sc.p{border-color:#7c3aed}
+.sl{font-size:.66rem;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.sv{font-size:1.2rem;font-weight:800;margin-top:2px}
+.sv.g{color:#16a34a}.sv.r{color:#dc2626}.sv.y{color:#d97706}.sv.b{color:#0369a1}
+
+.sbar{padding:8px 14px;background:#f0f9ff;border-bottom:1px solid #bae6fd;display:flex;align-items:center;gap:10px}
+.sbar input{flex:1;border:1.5px solid #bae6fd;border-radius:7px;padding:7px 12px;font-size:.85rem;outline:none;background:#fff}
+.sbar input:focus{border-color:#0ea5e9}
+.vob{background:rgba(239,68,68,.1);border:1px solid #ef4444;color:#ef4444;border-radius:6px;padding:5px 11px;font-size:.7rem;font-weight:700;white-space:nowrap}
+
+.tw{overflow:auto;padding:10px 14px 60px}
+table{border-collapse:collapse;width:max-content;min-width:100%}
+thead th{background:#0c4a6e;color:#e0f2fe;padding:7px 5px;text-align:center;border:1px solid #164e63;font-size:.7rem;white-space:nowrap;position:sticky;top:0;z-index:10}
+thead th.sub{background:#0d3752;color:#93c5fd;font-size:.67rem;font-weight:400}
+thead th.fin{background:#0a2540;color:#c4b5fd}
+thead th.tdh{background:#92400e!important;color:#fef3c7!important;font-weight:700}
+td.s0,th.s0{left:0;position:sticky;z-index:5;min-width:34px;max-width:34px}
+td.s1,th.s1{left:34px;position:sticky;z-index:5;min-width:120px;max-width:120px}
+td.s2,th.s2{left:154px;position:sticky;z-index:5;min-width:50px;max-width:50px}
+thead th.s0,thead th.s1,thead th.s2{z-index:15}
+tbody tr{border-bottom:1px solid var(--bdr)}
+tbody tr:nth-child(even){background:#f8fafc}
+tbody tr:hover{background:#f0f9ff}
+tbody td{padding:5px 5px;text-align:center;border-right:1px solid #e2e8f0;white-space:nowrap;user-select:text}
+tbody td.s0,tbody td.s1,tbody td.s2{background:inherit}
+tbody td.s1{text-align:left;font-weight:600;color:#0c4a6e}
+tbody td.s0{color:#94a3b8;font-size:.7rem}
+.tr-tot td{background:#0c4a6e!important;color:#e0f2fe;font-weight:700;border-top:3px solid #0ea5e9;padding:6px 4px;position:sticky;bottom:0}
+.tr-tot td.s0,.tr-tot td.s1,.tr-tot td.s2{background:#0c4a6e!important}
+
+.dv{color:#0369a1;font-weight:700}.dz{color:#cbd5e1}
+.tc{background:#fef9c3!important}
+.mt{color:#1d4ed8;font-weight:700}.mb{color:#7c3aed;font-weight:700}
+.rc{color:#0369a1;font-size:.7rem}.sc2{color:#7c3aed}.uc{color:#d97706}.dc{color:#16a34a;font-weight:600}
+.gp{color:#16a34a;font-weight:800;font-size:.85rem}.gn{color:#dc2626;font-weight:800;font-size:.85rem}.gz{color:#94a3b8}
+
+.loading{text-align:center;padding:60px;color:#64748b}
+.loading .sp{font-size:2rem;animation:spin 1s linear infinite;display:block;margin-bottom:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pulse{animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+.setup-banner{background:#fef3c7;border:2px solid #d97706;border-radius:10px;padding:16px 20px;margin:16px;display:none}
+.setup-banner h3{color:#92400e;margin-bottom:6px}
+.setup-banner p{color:#78350f;font-size:.85rem;line-height:1.6}
+.setup-banner a{color:#0369a1;font-weight:600}
+
+footer{text-align:center;color:#64748b;font-size:.72rem;padding:16px;border-top:1px solid #e2e8f0;margin-top:8px}
+footer span{color:#0369a1;font-weight:600}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>🍽️ Mess Management System — <span>November 2026</span></h1>
+  <span class="badge">👁️ VIEW ONLY</span>
+  <span class="ref pulse" id="refInfo">🔄 30s এ auto-refresh</span>
+  <span class="ref" id="lastUpd"></span>
+</div>
+
+<div id="setupBanner" class="setup-banner">
+  <h3>⚙️ Setup প্রয়োজন</h3>
+  <p>Admin কে <a href="/admin.html">admin page</a> এ গিয়ে JSONbin setup করতে বলুন।<br/>
+  তারপর data এখানে দেখা যাবে।</p>
+</div>
+
+<div class="stats" id="statsBar">
+  <div class="loading"><span class="sp">⟳</span>Data লোড হচ্ছে...</div>
+</div>
+
+<div class="sbar">
+  <input type="text" id="searchInput" placeholder="🔍 নাম দিয়ে খুঁজুন..." oninput="filterTable()"/>
+  <span class="vob">🔒 Read Only</span>
+</div>
+
+<div class="tw">
+  <div class="loading" id="loadDiv"><span class="sp">⟳</span>Data লোড হচ্ছে...</div>
+  <table id="tbl" style="display:none">
+    <thead><tr id="h1"></tr><tr id="h2"></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<footer>Mess Management · November 2026 · Rate: <span id="fRate">—</span> ৳ · Members: <span id="fMem">—</span> · 🔒 View Only</footer>
+
+<script src="config.js"></script>
+<script>
+const TODAY = new Date().getDate();
+let data = [], cdTimer = 30;
+
+async function fetchData() {
+  if (!CONFIG.BIN_ID) {
+    document.getElementById('setupBanner').style.display = 'block';
+    document.getElementById('loadDiv').innerHTML = '<span style="color:#d97706">⚠️ Setup প্রয়োজন — Admin কে config করতে বলুন।</span>';
+    return;
+  }
+  try {
+    const r = await fetch(`https://api.jsonbin.io/v3/b/${CONFIG.BIN_ID}/latest`, {
+      headers: { 'X-Access-Key': '$2a$10$placeholder' }
+    });
+    if (!r.ok) throw new Error('fetch failed');
+    const j = await r.json();
+    data = j.record;
+    document.getElementById('loadDiv').style.display = 'none';
+    document.getElementById('tbl').style.display = '';
+    buildTable(); updateStats();
+    document.getElementById('lastUpd').textContent = 'Updated: ' + new Date().toLocaleTimeString('bn-BD');
+  } catch(e) {
+    // Try without access key (public bin)
+    try {
+      const r2 = await fetch(`https://api.jsonbin.io/v3/b/${CONFIG.BIN_ID}/latest`);
+      const j2 = await r2.json();
+      data = j2.record;
+      document.getElementById('loadDiv').style.display = 'none';
+      document.getElementById('tbl').style.display = '';
+      buildTable(); updateStats();
+      document.getElementById('lastUpd').textContent = 'Updated: ' + new Date().toLocaleTimeString('bn-BD');
+    } catch(e2) {
+      document.getElementById('loadDiv').innerHTML = '<span style="color:#dc2626">❌ Data load হচ্ছে না। Admin কে জানান।</span>';
+    }
+  }
+}
+
+function tm(m) { return (m.days||[]).reduce((s,v)=>s+(parseFloat(v)||0),0); }
+function mealRate() {
+  const ts = data.reduce((s,m)=>s+(parseFloat(m.shopping)||0),0);
+  const totM = data.reduce((s,m)=>s+tm(m),0);
+  return totM > 0 ? ts/totM : 0;
+}
+function calc(m, rate) {
+  const meals=tm(m), bill=meals*rate, util=parseFloat(m.utility)||0, dep=parseFloat(m.deposit)||0;
+  return { meals, bill, util, dep, totalBill: bill+util, gt: dep-(bill+util) };
+}
+function fmt(n) { return parseFloat(n.toFixed(2)); }
+
+function buildTable() {
+  buildHdrs();
+  const rate = mealRate();
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+  data.filter(m=>m.name&&m.name.trim()).forEach(m => {
+    const c = calc(m, rate);
+    const tr = document.createElement('tr');
+    tr.dataset.name = (m.name||'').toLowerCase();
+    mkTd(tr, m.no, 's0');
+    mkTd(tr, m.name.trim(), 's1');
+    mkTd(tr, m.room||'—', 's2');
+    for(let d=0;d<31;d++) {
+      const v=parseFloat((m.days||[])[d])||0, isTd=(d+1)===TODAY;
+      const td=document.createElement('td'); if(isTd)td.className='tc';
+      td.innerHTML = v ? `<span class="dv">${v}</span>` : `<span class="dz">-</span>`;
+      tr.appendChild(td);
+    }
+    mkTd(tr, fmt(c.meals), 'mt');
+    mkTd(tr, '৳'+rate.toFixed(2), 'rc');
+    mkTd(tr, '৳'+c.bill.toFixed(2), 'mb');
+    mkTd(tr, c.m? '৳'+Number(m.shopping).toLocaleString():'-', 'sc2');
+    mkTd(tr, m.shopping?'৳'+Number(m.shopping).toLocaleString():'-','sc2');
+    mkTd(tr, m.utility?'৳'+m.utility:'-','uc');
+    mkTd(tr, m.deposit?'৳'+Number(m.deposit).toLocaleString():'-','dc');
+    mkTd(tr, '৳'+c.totalBill.toFixed(2), 'mb');
+    const gtd=document.createElement('td'); setGT(gtd,c.gt); tr.appendChild(gtd);
+    tbody.appendChild(tr);
+  });
+  // Totals row
+  const tot=document.createElement('tr'); tot.className='tr-tot';
+  mkTd(tot,'','s0'); mkTd(tot,'TOTALS','s1'); mkTd(tot,'','s2');
+  for(let d=0;d<31;d++) mkTd(tot, data.reduce((s,m)=>s+(parseFloat((m.days||[])[d])||0),0)||'');
+  mkTd(tot, fmt(data.reduce((s,m)=>s+tm(m),0)), 'mt');
+  mkTd(tot, '৳'+rate.toFixed(2), 'rc');
+  mkTd(tot, '৳'+data.reduce((s,m)=>s+calc(m,rate).bill,0).toFixed(2), 'mb');
+  mkTd(tot, '৳'+data.reduce((s,m)=>s+(parseFloat(m.shopping)||0),0).toLocaleString(),'sc2');
+  mkTd(tot, '৳'+data.reduce((s,m)=>s+(parseFloat(m.utility)||0),0).toLocaleString(),'uc');
+  mkTd(tot, '৳'+data.reduce((s,m)=>s+(parseFloat(m.deposit)||0),0).toLocaleString(),'dc');
+  mkTd(tot, '৳'+data.reduce((s,m)=>s+calc(m,rate).totalBill,0).toFixed(2),'mb');
+  mkTd(tot,'');
+  tbody.appendChild(tot);
+  document.getElementById('fRate').textContent = rate.toFixed(2);
+  document.getElementById('fMem').textContent = data.filter(m=>m.name&&m.name.trim()).length;
+}
+
+function buildHdrs() {
+  const h1=document.getElementById('h1'), h2=document.getElementById('h2');
+  h1.innerHTML=''; h2.innerHTML='';
+  [{l:'NO',rs:2,cl:'s0'},{l:'Name',rs:2,cl:'s1'},{l:'Room',rs:2,cl:'s2'},
+   {l:'Date & Meal Count (1–31)',cs:31},{l:'Meal',rs:2},{l:'Meal Rate',rs:2,cl:'fin'},
+   {l:'Meal Bill',rs:2,cl:'fin'},{l:'Shopping',rs:2,cl:'fin'},{l:'Utility',rs:2,cl:'fin'},
+   {l:'Deposit',rs:2,cl:'fin'},{l:'Total Bill',rs:2,cl:'fin'},{l:'Give & Take',rs:2,cl:'fin'}
+  ].forEach(d=>{const th=document.createElement('th');th.textContent=d.l;if(d.rs)th.rowSpan=d.rs;if(d.cs)th.colSpan=d.cs;if(d.cl)d.cl.split(' ').forEach(c=>th.classList.add(c));h1.appendChild(th);});
+  for(let d=1;d<=31;d++){const th=document.createElement('th');th.textContent=d;th.className='sub'+(d===TODAY?' tdh':'');h2.appendChild(th);}
+}
+function mkTd(tr,txt,cls){const c=document.createElement('td');c.textContent=txt;if(cls)c.className=cls;tr.appendChild(c);}
+function setGT(td,gt){td.textContent=gt>0?'▲ ৳'+gt.toFixed(2):gt<0?'▼ ৳'+Math.abs(gt).toFixed(2):'৳0';td.className=gt>0?'gp':gt<0?'gn':'gz';}
+
+function updateStats() {
+  const rate=mealRate();
+  const posGT=data.filter(m=>calc(m,rate).gt>0).reduce((s,m)=>s+calc(m,rate).gt,0);
+  const negGT=data.filter(m=>calc(m,rate).gt<0).reduce((s,m)=>s+Math.abs(calc(m,rate).gt),0);
+  document.getElementById('statsBar').innerHTML=[
+    {l:'Members',v:data.filter(m=>m.name&&m.name.trim()).length,cl:'b'},
+    {l:'Meal Rate',v:'৳'+rate.toFixed(2),cl:'b'},
+    {l:'Total Meals',v:fmt(data.reduce((s,m)=>s+tm(m),0)),cl:''},
+    {l:'Total Shopping',v:'৳'+data.reduce((s,m)=>s+(parseFloat(m.shopping)||0),0).toLocaleString(),cl:'p'},
+    {l:'Total Deposit',v:'৳'+data.reduce((s,m)=>s+(parseFloat(m.deposit)||0),0).toLocaleString(),cl:'g'},
+    {l:'Total Bills',v:'৳'+data.reduce((s,m)=>s+calc(m,rate).totalBill,0).toFixed(2),cl:'y'},
+    {l:'পাবে ▲',v:'৳'+posGT.toFixed(2),cl:'g'},
+    {l:'দেবে ▼',v:'৳'+negGT.toFixed(2),cl:'r'},
+  ].map(c=>`<div class="sc ${c.cl}"><div class="sl">${c.l}</div><div class="sv ${c.cl}">${c.v}</div></div>`).join('');
+}
+
+function filterTable() {
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  document.querySelectorAll('#tbody tr:not(.tr-tot)').forEach(tr=>{tr.style.display=(tr.dataset.name||'').includes(q)?'':'none';});
+}
+
+// Auto refresh every 30s
+fetchData();
+setInterval(fetchData, 30000);
+setInterval(()=>{cdTimer--;if(cdTimer<=0)cdTimer=30;document.getElementById('refInfo').textContent=`🔄 ${cdTimer}s এ refresh`;},1000);
+</script>
+</body>
+</html>

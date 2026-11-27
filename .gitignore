@@ -1,0 +1,7 @@
+node_modules/
+*.zip
+*.bat
+server.py
+mess_data.json
+ngrok*
+*.log

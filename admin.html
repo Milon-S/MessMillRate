@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Admin — Mess Management Nov 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f0f4f8;--hdr:#1a3a5c;--acc:#2563eb;--grn:#16a34a;--red:#dc2626;--ylw:#d97706;--mut:#64748b;--bdr:#cbd5e1}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);font-size:13px;color:#1e293b}
+
+/* ── LOGIN ── */
+#loginWrap{position:fixed;inset:0;background:linear-gradient(135deg,#1a3a5c,#1e3a8a);display:flex;align-items:center;justify-content:center;z-index:9999}
+.lbox{background:#fff;border-radius:16px;padding:40px 36px;text-align:center;width:340px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.lbox h2{font-size:1.3rem;color:#1a3a5c;margin-bottom:4px}
+.lbox p{color:#64748b;font-size:.83rem;margin-bottom:20px}
+.lbox input{width:100%;border:2px solid #cbd5e1;border-radius:8px;padding:11px 14px;font-size:1rem;outline:none;text-align:center;letter-spacing:.15em;margin-bottom:10px}
+.lbox input:focus{border-color:#2563eb}
+.lbox button{width:100%;background:#2563eb;color:#fff;border:none;border-radius:8px;padding:12px;font-size:1rem;font-weight:700;cursor:pointer}
+.lbox button:hover{background:#1d4ed8}
+.lerr{color:#dc2626;font-size:.8rem;margin-top:8px;display:none}
+
+/* ── SETUP MODAL ── */
+#setupModal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:8888}
+#setupModal.show{display:flex}
+.sbox{background:#fff;border-radius:16px;padding:32px 28px;width:min(500px,95vw);box-shadow:0 20px 60px rgba(0,0,0,.4);max-height:90vh;overflow-y:auto}
+.sbox h2{color:#1a3a5c;margin-bottom:6px;font-size:1.2rem}
+.sbox p{color:#475569;font-size:.83rem;margin-bottom:16px;line-height:1.6}
+.sbox .step{background:#f0f9ff;border-left:4px solid #0ea5e9;padding:10px 14px;border-radius:0 8px 8px 0;margin-bottom:12px}
+.sbox .step strong{color:#0369a1;display:block;margin-bottom:4px}
+.sbox .step a{color:#2563eb;font-weight:600}
+.sbox label{display:block;font-size:.8rem;font-weight:600;color:#374151;margin-bottom:4px;margin-top:12px}
+.sbox input[type=text],.sbox input[type=password]{width:100%;border:2px solid #cbd5e1;border-radius:8px;padding:9px 12px;font-size:.9rem;outline:none;font-family:monospace}
+.sbox input:focus{border-color:#2563eb}
+.sbox .btn-grp{display:flex;gap:8px;margin-top:16px}
+.sbtn{flex:1;border:none;border-radius:8px;padding:11px;font-size:.9rem;font-weight:700;cursor:pointer}
+.sbtn-pri{background:#2563eb;color:#fff}.sbtn-sec{background:#e2e8f0;color:#374151}
+.sbox .note{font-size:.75rem;color:#64748b;margin-top:10px;line-height:1.5}
+
+/* ── TOP BAR ── */
+.topbar{background:linear-gradient(135deg,#1a3a5c,#1e40af,#0369a1);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;position:sticky;top:0;z-index:100;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.topbar h1{font-size:1rem;font-weight:700;flex:1}.topbar h1 span{color:#7dd3fc}
+.ba{background:#dc2626;color:#fff;border-radius:20px;padding:3px 12px;font-size:.7rem;font-weight:700;letter-spacing:.06em}
+.btn{display:inline-flex;align-items:center;gap:5px;border:none;border-radius:7px;padding:7px 13px;font-size:.78rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:active{transform:scale(.95)}
+.b-save{background:#16a34a;color:#fff}.b-save:hover{background:#15803d}
+.b-excel{background:#217346;color:#fff}
+.b-setup{background:#7c3aed;color:#fff}
+.si{font-size:.72rem;color:#86efac;display:none}
+
+/* ── STATS ── */
+.stats{display:flex;flex-wrap:wrap;gap:9px;padding:12px 14px;background:#dbeafe;border-bottom:2px solid #93c5fd}
+.sc{background:#fff;border-radius:9px;padding:9px 14px;min-width:120px;flex:1 1 120px;max-width:200px;border-left:4px solid #2563eb;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.sc.g{border-color:#16a34a}.sc.r{border-color:#dc2626}.sc.y{border-color:#d97706}.sc.p{border-color:#7c3aed}
+.sl{font-size:.66rem;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.sv{font-size:1.2rem;font-weight:800;margin-top:2px}
+.sv.g{color:#16a34a}.sv.r{color:#dc2626}.sv.y{color:#d97706}.sv.b{color:#2563eb}
+
+/* ── TABLE ── */
+.tw{overflow:auto;padding:10px 14px 60px;max-height:calc(100vh - 200px)}
+table{border-collapse:collapse;width:max-content;min-width:100%}
+thead th{background:#1a3a5c;color:#e0f2fe;padding:7px 5px;text-align:center;border:1px solid #2d5986;font-size:.7rem;white-space:nowrap;position:sticky;top:0;z-index:10}
+thead th.sub{background:#1e4976;color:#93c5fd;font-size:.67rem;font-weight:400}
+thead th.fin{background:#14274a;color:#c4b5fd}
+thead th.tdh{background:#92400e!important;color:#fef3c7!important;font-weight:700}
+td.s0,th.s0{left:0;position:sticky;z-index:5;min-width:34px;max-width:34px}
+td.s1,th.s1{left:34px;position:sticky;z-index:5;min-width:120px;max-width:120px}
+td.s2,th.s2{left:154px;position:sticky;z-index:5;min-width:50px;max-width:50px}
+thead th.s0,thead th.s1,thead th.s2{z-index:15}
+tbody tr{border-bottom:1px solid var(--bdr)}
+tbody tr:nth-child(even){background:#f8fafc}
+tbody tr:hover{background:#eff6ff}
+tbody td{padding:3px 4px;text-align:center;border-right:1px solid #e2e8f0;white-space:nowrap}
+tbody td.s0,tbody td.s1,tbody td.s2{background:inherit}
+tbody td.s1{text-align:left;font-weight:600;color:#1e3a5c}
+tbody td.s0{color:#94a3b8;font-size:.7rem}
+.tr-tot td{background:#1a3a5c!important;color:#e0f2fe;font-weight:700;border-top:3px solid #0ea5e9;padding:6px 4px;position:sticky;bottom:0}
+.tr-tot td.s0,.tr-tot td.s1,.tr-tot td.s2{background:#1a3a5c!important}
+
+/* inputs */
+.ci{width:44px;border:1.5px solid transparent;border-radius:4px;background:transparent;text-align:center;font-size:.8rem;padding:2px;outline:none;transition:.15s;font-family:inherit}
+.ci:focus{border-color:#2563eb;background:#eff6ff;box-shadow:0 0 0 2px #bfdbfe}
+.ci.hv{color:#1d4ed8;font-weight:700;background:#f0f7ff}
+.ci.td-i{border-color:#b45309!important}
+.sh-i{width:68px;color:#7c3aed;font-weight:600}
+.dp-i{width:68px;color:#16a34a;font-weight:600}
+.ut-i{width:56px;color:#d97706;font-weight:600}
+.nm-i{width:116px;text-align:left;font-weight:600;color:#1e3a5c}
+.rm-i{width:46px;color:#64748b}
+
+.mt{color:#1d4ed8;font-weight:700}.mb{color:#7c3aed;font-weight:700}
+.rc{color:#0369a1;font-size:.7rem}.sc2{color:#7c3aed}.uc{color:#d97706}.dc{color:#16a34a;font-weight:600}
+.gp{color:#16a34a;font-weight:800}.gn{color:#dc2626;font-weight:800}.gz{color:#94a3b8}
+.tc{background:#fef9c3!important}
+
+.toast{position:fixed;bottom:20px;right:20px;z-index:999;background:#1e293b;color:#f1f5f9;border-radius:9px;padding:11px 18px;font-size:.83rem;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.3);transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.ok{border-left:4px solid #16a34a}
+.toast.err{border-left:4px solid #dc2626}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginWrap">
+  <div class="lbox">
+    <div style="font-size:2.5rem;margin-bottom:8px">🔐</div>
+    <h2>Admin Login</h2>
+    <p>Mess Manager এর জন্য — Password দিন</p>
+    <input type="password" id="pwdInp" placeholder="Password..." onkeydown="if(event.key==='Enter')doLogin()"/>
+    <button onclick="doLogin()">Login করুন →</button>
+    <div class="lerr" id="lErr">❌ ভুল password!</div>
+  </div>
+</div>
+
+<!-- SETUP MODAL -->
+<div id="setupModal">
+  <div class="sbox">
+    <h2>⚙️ JSONbin.io Setup</h2>
+    <p>প্রথমবার use করছেন। Data save করতে JSONbin.io এর free account দরকার।</p>
+
+    <div class="step">
+      <strong>Step 1 — Account তৈরি করুন</strong>
+      <a href="https://jsonbin.io" target="_blank">jsonbin.io</a> এ গিয়ে free signup করুন
+    </div>
+    <div class="step">
+      <strong>Step 2 — API Key নিন</strong>
+      Dashboard → API Keys → "Secret Key" copy করুন
+    </div>
+    <div class="step">
+      <strong>Step 3 — নিচে দিন</strong>
+      Secret Key paste করুন। আমরা আপনার জন্য bin তৈরি করব।
+    </div>
+
+    <label>🔑 JSONbin Secret Key (X-Master-Key):</label>
+    <input type="password" id="masterKeyInp" placeholder="$2a$10$..."/>
+
+    <label>📦 Bin ID (থাকলে দিন, না থাকলে ফাঁকা রাখুন):</label>
+    <input type="text" id="binIdInp" placeholder="নতুন bin তৈরি হবে..."/>
+
+    <div class="btn-grp">
+      <button class="sbtn sbtn-sec" onclick="document.getElementById('setupModal').classList.remove('show')">বাদ দিন</button>
+      <button class="sbtn sbtn-pri" onclick="doSetup()">✅ Setup করুন</button>
+    </div>
+    <div class="note">🔒 আপনার API Key শুধু আপনার browser এ save থাকবে। GitHub এ যাবে না।</div>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <h1>🍽️ Mess Admin — <span>November 2026</span></h1>
+  <span class="ba">👑 ADMIN</span>
+  <span class="si" id="savInd">⏳ Saving...</span>
+  <button class="btn b-save" onclick="saveData()">💾 Save</button>
+  <button class="btn b-excel" onclick="exportExcel()">📊 Excel</button>
+  <button class="btn b-setup" onclick="document.getElementById('setupModal').classList.add('show')">⚙️ Setup</button>
+</div>
+
+<div class="stats" id="statsBar"></div>
+
+<div class="tw">
+  <table id="tbl">
+    <thead><tr id="h1"></tr><tr id="h2"></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+const TODAY = new Date().getDate();
+const DEFAULT_DATA = [
+  {no:1, name:"Ahad",             room:"",    days:[5,0,2,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5],    shopping:2060, utility:300, deposit:1996},
+  {no:2, name:"Shourov",          room:"204", days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:60,   utility:300, deposit:356},
+  {no:3, name:"Al-Amin vai",      room:"308", days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:3775, utility:300, deposit:944},
+  {no:4, name:"Sazid",            room:"213", days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:990,  utility:300, deposit:-180},
+  {no:5, name:"Ariful",           room:"",    days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:1812},
+  {no:6, name:"Ashikur",          room:"219", days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:405},
+  {no:7, name:"Emdad",            room:"201", days:[0,0,0,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0],   shopping:0,    utility:300, deposit:1999},
+  {no:8, name:"Eptu",             room:"204", days:[2.5,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:560},
+  {no:9, name:"Fahad",            room:"",    days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:862},
+  {no:10,name:"Himel",            room:"215", days:[5,0,2,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,5],   shopping:0,    utility:300, deposit:514},
+  {no:11,name:"Shihab",           room:"201", days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:1582},
+  {no:12,name:"Al-Amin",          room:"",    days:[2.5,0,3,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:253},
+  {no:13,name:"Milon vai",        room:"520", days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:1106},
+  {no:14,name:"Mostafizur",       room:"",    days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0],  shopping:0,    utility:300, deposit:400},
+  {no:15,name:"Rifat",            room:"118", days:[0,0,0,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],   shopping:0,    utility:300, deposit:0},
+  {no:16,name:"Nafi",             room:"219", days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:1383},
+  {no:17,name:"Rony",             room:"",    days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:1369},
+  {no:18,name:"Shoikoth",         room:"",    days:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0],     shopping:0,    utility:300, deposit:0},
+  {no:19,name:"Sanower",          room:"",    days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:449},
+  {no:20,name:"Nashidul",         room:"215", days:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],     shopping:0,    utility:0,   deposit:0},
+  {no:21,name:"Minul",            room:"",    days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:1307},
+  {no:22,name:"Nahid",            room:"",    days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:4},
+  {no:23,name:"Partho",           room:"217", days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1.5], shopping:0,    utility:300, deposit:791},
+  {no:24,name:"Abdullah",         room:"215", days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:1983},
+  {no:25,name:"Samiul",           room:"",    days:[2.5,0,0,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0],  shopping:0,    utility:300, deposit:1330},
+  {no:26,name:"Shafiul",          room:"",    days:[2.5,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5],  shopping:0,    utility:300, deposit:1246},
+  {no:27,name:"Tonmoy",           room:"",    days:[2.5,0,0,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0],  shopping:0,    utility:300, deposit:830},
+  {no:28,name:"(problem)",        room:"",    days:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],      shopping:0,    utility:0,   deposit:0},
+  {no:29,name:"Opu",              room:"",    days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:400},
+  {no:30,name:"Abid",             room:"",    days:[2.5,0,0,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:329},
+  {no:31,name:"Snik",             room:"",    days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:5160, utility:300, deposit:1312},
+  {no:32,name:"Bhuiyan Abdullah", room:"",    days:[2.5,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5],  shopping:0,    utility:300, deposit:1700},
+  {no:33,name:"Mustakim vai",     room:"",    days:[2.5,0,1,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,2.5], shopping:0,    utility:300, deposit:0},
+  {no:34,name:"",room:"",days:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],shopping:0,utility:0,deposit:0},
+  {no:35,name:"",room:"",days:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],shopping:0,utility:0,deposit:0},
+];
+
+let data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+
+/* ── LOGIN ── */
+function doLogin() {
+  const pwd = document.getElementById('pwdInp').value;
+  if (pwd === CONFIG.ADMIN_PASS) {
+    document.getElementById('loginWrap').style.display = 'none';
+    initAdmin();
+  } else {
+    document.getElementById('lErr').style.display = 'block';
+    document.getElementById('pwdInp').value = '';
+  }
+}
+document.getElementById('pwdInp').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+function initAdmin() {
+  const binId = localStorage.getItem('mess_bin_id') || CONFIG.BIN_ID;
+  if (!binId) {
+    document.getElementById('setupModal').classList.add('show');
+    buildTable(); updateStats();
+  } else {
+    fetchData();
+  }
+}
+
+/* ── SETUP ── */
+async function doSetup() {
+  const key = document.getElementById('masterKeyInp').value.trim();
+  const existingBin = document.getElementById('binIdInp').value.trim();
+  if (!key) { alert('API Key দিন!'); return; }
+
+  if (existingBin) {
+    localStorage.setItem('mess_bin_id', existingBin);
+    localStorage.setItem('mess_master_key', key);
+    document.getElementById('setupModal').classList.remove('show');
+    fetchData();
+    return;
+  }
+
+  // Create new bin
+  showToast('⏳ Bin তৈরি হচ্ছে...', 'ok');
+  try {
+    const r = await fetch('https://api.jsonbin.io/v3/b', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Key': key, 'X-Bin-Name': 'MessNov2026', 'X-Bin-Private': 'false' },
+      body: JSON.stringify(DEFAULT_DATA)
+    });
+    const j = await r.json();
+    const binId = j.metadata?.id || j.record?.metadata?.id;
+    if (!binId) throw new Error('Bin ID না পেলাম: ' + JSON.stringify(j));
+    localStorage.setItem('mess_bin_id', binId);
+    localStorage.setItem('mess_master_key', key);
+    // Update config.js hint
+    showToast('✅ Bin তৈরি হয়েছে! ID: ' + binId, 'ok');
+    alert(`✅ Setup সম্পন্ন!\n\nআপনার Bin ID: ${binId}\n\nconfig.js এ BIN_ID: "${binId}" দিয়ে GitHub এ push করুন যাতে Viewer ও কাজ করে।`);
+    document.getElementById('setupModal').classList.remove('show');
+    data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    buildTable(); updateStats();
+  } catch(e) {
+    showToast('❌ Error: ' + e.message, 'err');
+    alert('Error: ' + e.message);
+  }
+}
+
+/* ── FETCH ── */
+async function fetchData() {
+  const binId = localStorage.getItem('mess_bin_id') || CONFIG.BIN_ID;
+  const key = localStorage.getItem('mess_master_key');
+  if (!binId) { buildTable(); updateStats(); return; }
+  try {
+    const headers = key ? { 'X-Master-Key': key } : {};
+    const r = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`, { headers });
+    const j = await r.json();
+    data = j.record;
+    buildTable(); updateStats();
+  } catch(e) {
+    showToast('❌ Data load failed!', 'err');
+    buildTable(); updateStats();
+  }
+}
+
+/* ── SAVE ── */
+async function saveData() {
+  const binId = localStorage.getItem('mess_bin_id') || CONFIG.BIN_ID;
+  const key = localStorage.getItem('mess_master_key');
+  if (!binId || !key) { document.getElementById('setupModal').classList.add('show'); return; }
+  document.getElementById('savInd').style.display = 'inline';
+  try {
+    const r = await fetch(`https://api.jsonbin.io/v3/b/${binId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Key': key },
+      body: JSON.stringify(data)
+    });
+    if (r.ok) showToast('✅ Save হয়েছে! সবাই এখন দেখতে পাবে।', 'ok');
+    else showToast('❌ Save failed!', 'err');
+  } catch(e) { showToast('❌ Error: ' + e.message, 'err'); }
+  document.getElementById('savInd').style.display = 'none';
+}
+
+/* ── CALCULATIONS ── */
+function tm(m) { return (m.days||[]).reduce((s,v)=>s+(parseFloat(v)||0),0); }
+function mealRate() {
+  const ts=data.reduce((s,m)=>s+(parseFloat(m.shopping)||0),0);
+  const totM=data.reduce((s,m)=>s+tm(m),0);
+  return totM>0?ts/totM:0;
+}
+function calc(m,rate) {
+  const meals=tm(m),bill=meals*rate,util=parseFloat(m.utility)||0,dep=parseFloat(m.deposit)||0;
+  return{meals,bill,util,dep,totalBill:bill+util,gt:dep-(bill+util)};
+}
+function fmt(n){return parseFloat(n.toFixed(2));}
+
+/* ── BUILD TABLE ── */
+function buildTable() {
+  buildHdrs();
+  const rate=mealRate(), tbody=document.getElementById('tbody');
+  tbody.innerHTML='';
+  data.forEach((m,ri)=>{
+    const c=calc(m,rate), tr=document.createElement('tr');
+    mkTd(tr,m.no,'s0');
+    mkInp(tr,m.name,'s1',v=>{data[ri].name=v;updateStats();},'nm-i ci');
+    mkInp(tr,m.room,'s2',v=>{data[ri].room=v;},'rm-i ci');
+    for(let d=0;d<31;d++){
+      const v=parseFloat((m.days||[])[d])||0,isTd=(d+1)===TODAY;
+      const inp=document.createElement('input');
+      inp.type='text';inp.className='ci'+(v?' hv':'')+(isTd?' td-i':'');
+      inp.value=v||'';inp.dataset.row=ri;inp.dataset.day=d;
+      inp.addEventListener('input',onDay);inp.addEventListener('focus',e=>e.target.select());
+      const td=document.createElement('td');if(isTd)td.className='tc';
+      td.appendChild(inp);tr.appendChild(td);
+    }
+    mkTd(tr,fmt(c.meals),'mt',`tm-${ri}`);
+    mkTd(tr,'৳'+rate.toFixed(2),'rc',`rt-${ri}`);
+    mkTd(tr,'৳'+c.bill.toFixed(2),'mb',`mb-${ri}`);
+    mkInp(tr,m.shopping||'','',v=>{data[ri].shopping=parseFloat(v)||0;fullRecalc();},'sh-i ci',`sh-${ri}`);
+    mkInp(tr,m.utility||'','',v=>{data[ri].utility=parseFloat(v)||0;rr(ri);},'ut-i ci',`ut-${ri}`);
+    mkInp(tr,m.deposit||'','',v=>{data[ri].deposit=parseFloat(v)||0;rr(ri);},'dp-i ci',`dp-${ri}`);
+    mkTd(tr,'৳'+c.totalBill.toFixed(2),'mb',`tb-${ri}`);
+    const gtd=document.createElement('td');gtd.id=`gt-${ri}`;setGT(gtd,c.gt);tr.appendChild(gtd);
+    tbody.appendChild(tr);
+  });
+  // Totals
+  const tot=document.createElement('tr');tot.className='tr-tot';
+  mkTd(tot,'','s0');mkTd(tot,'TOTALS','s1');mkTd(tot,'','s2');
+  for(let d=0;d<31;d++) mkTd(tot,data.reduce((s,m)=>s+(parseFloat((m.days||[])[d])||0),0)||'','',`tc-${d}`);
+  mkTd(tot,fmt(data.reduce((s,m)=>s+tm(m),0)),'mt','t-tm');
+  mkTd(tot,'৳'+rate.toFixed(2),'rc','t-rt');
+  mkTd(tot,'৳'+data.reduce((s,m)=>s+calc(m,rate).bill,0).toFixed(2),'mb','t-mb');
+  mkTd(tot,'৳'+data.reduce((s,m)=>s+(parseFloat(m.shopping)||0),0).toLocaleString(),'sc2','t-sh');
+  mkTd(tot,'৳'+data.reduce((s,m)=>s+(parseFloat(m.utility)||0),0).toLocaleString(),'uc','t-ut');
+  mkTd(tot,'৳'+data.reduce((s,m)=>s+(parseFloat(m.deposit)||0),0).toLocaleString(),'dc','t-dp');
+  mkTd(tot,'৳'+data.reduce((s,m)=>s+calc(m,rate).totalBill,0).toFixed(2),'mb','t-tb');
+  mkTd(tot,'');
+  tbody.appendChild(tot);
+}
+
+function buildHdrs(){
+  const h1=document.getElementById('h1'),h2=document.getElementById('h2');
+  h1.innerHTML='';h2.innerHTML='';
+  [{l:'NO',rs:2,cl:'s0'},{l:'Name',rs:2,cl:'s1'},{l:'Room',rs:2,cl:'s2'},
+   {l:'Date & Meal Count (1–31)',cs:31},{l:'Meal',rs:2},{l:'Meal Rate',rs:2,cl:'fin'},
+   {l:'Meal Bill',rs:2,cl:'fin'},{l:'Shopping',rs:2,cl:'fin'},{l:'Utility',rs:2,cl:'fin'},
+   {l:'Deposit',rs:2,cl:'fin'},{l:'Total Bill',rs:2,cl:'fin'},{l:'Give & Take',rs:2,cl:'fin'}
+  ].forEach(d=>{const th=document.createElement('th');th.textContent=d.l;if(d.rs)th.rowSpan=d.rs;if(d.cs)th.colSpan=d.cs;if(d.cl)d.cl.split(' ').forEach(c=>th.classList.add(c));h1.appendChild(th);});
+  for(let d=1;d<=31;d++){const th=document.createElement('th');th.textContent=d;th.className='sub'+(d===TODAY?' tdh':'');h2.appendChild(th);}
+}
+function mkTd(tr,txt,cls,id){const c=document.createElement('td');c.textContent=txt;if(cls)c.className=cls;if(id)c.id=id;tr.appendChild(c);}
+function mkInp(tr,val,tdCls,onChange,inpCls,id){
+  const c=document.createElement('td');if(tdCls)c.className=tdCls;if(id)c.id=id;
+  const i=document.createElement('input');i.type='text';i.className=inpCls||'';i.value=val||'';
+  i.addEventListener('change',e=>onChange(e.target.value));i.addEventListener('focus',e=>e.target.select());
+  c.appendChild(i);tr.appendChild(c);
+}
+function setGT(td,gt){td.textContent=gt>0?'▲ ৳'+gt.toFixed(2):gt<0?'▼ ৳'+Math.abs(gt).toFixed(2):'৳0';td.className=gt>0?'gp':gt<0?'gn':'gz';}
+
+function onDay(e){
+  const ri=+e.target.dataset.row,d=+e.target.dataset.day,v=parseFloat(e.target.value)||0;
+  if(!data[ri].days) data[ri].days=Array(31).fill(0);
+  data[ri].days[d]=v;e.target.classList.toggle('hv',v>0);fullRecalc();
+}
+function fullRecalc(){
+  const rate=mealRate();
+  data.forEach((_,ri)=>_rr(ri,rate));updateStats();updateTots(rate);
+  data.forEach((_,ri)=>{const e=document.getElementById(`rt-${ri}`);if(e)e.textContent='৳'+rate.toFixed(2);});
+  const tr=document.getElementById('t-rt');if(tr)tr.textContent='৳'+rate.toFixed(2);
+}
+function rr(ri){const rate=mealRate();_rr(ri,rate);updateStats();updateTots(rate);}
+function _rr(ri,rate){
+  const{meals,bill,totalBill,gt}=calc(data[ri],rate);
+  const e1=document.getElementById(`tm-${ri}`),e2=document.getElementById(`mb-${ri}`),
+        e3=document.getElementById(`tb-${ri}`),e4=document.getElementById(`gt-${ri}`);
+  if(e1)e1.textContent=fmt(meals);if(e2)e2.textContent='৳'+bill.toFixed(2);
+  if(e3)e3.textContent='৳'+totalBill.toFixed(2);if(e4)setGT(e4,gt);
+}
+function updateTots(rate){
+  const s=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+  s('t-tm',fmt(data.reduce((x,m)=>x+tm(m),0)));
+  s('t-mb','৳'+data.reduce((x,m)=>x+calc(m,rate).bill,0).toFixed(2));
+  s('t-sh','৳'+data.reduce((x,m)=>x+(parseFloat(m.shopping)||0),0).toLocaleString());
+  s('t-ut','৳'+data.reduce((x,m)=>x+(parseFloat(m.utility)||0),0).toLocaleString());
+  s('t-dp','৳'+data.reduce((x,m)=>x+(parseFloat(m.deposit)||0),0).toLocaleString());
+  s('t-tb','৳'+data.reduce((x,m)=>x+calc(m,rate).totalBill,0).toFixed(2));
+  for(let d=0;d<31;d++){const col=data.reduce((x,m)=>x+(parseFloat((m.days||[])[d])||0),0);const e=document.getElementById(`tc-${d}`);if(e)e.textContent=col||'';}
+}
+function updateStats(){
+  const rate=mealRate();
+  const posGT=data.filter(m=>calc(m,rate).gt>0).reduce((s,m)=>s+calc(m,rate).gt,0);
+  const negGT=data.filter(m=>calc(m,rate).gt<0).reduce((s,m)=>s+Math.abs(calc(m,rate).gt),0);
+  document.getElementById('statsBar').innerHTML=[
+    {l:'Members',v:data.filter(m=>m.name&&m.name.trim()).length,cl:'b'},
+    {l:'Meal Rate',v:'৳'+rate.toFixed(2),cl:'b'},
+    {l:'Total Meals',v:fmt(data.reduce((s,m)=>s+tm(m),0)),cl:''},
+    {l:'Total Shopping',v:'৳'+data.reduce((s,m)=>s+(parseFloat(m.shopping)||0),0).toLocaleString(),cl:'p'},
+    {l:'Total Deposit',v:'৳'+data.reduce((s,m)=>s+(parseFloat(m.deposit)||0),0).toLocaleString(),cl:'g'},
+    {l:'Total Bills',v:'৳'+data.reduce((s,m)=>s+calc(m,rate).totalBill,0).toFixed(2),cl:'y'},
+    {l:'পাবে ▲',v:'৳'+posGT.toFixed(2),cl:'g'},
+    {l:'দেবে ▼',v:'৳'+negGT.toFixed(2),cl:'r'},
+  ].map(c=>`<div class="sc ${c.cl}"><div class="sl">${c.l}</div><div class="sv ${c.cl}">${c.v}</div></div>`).join('');
+}
+
+function exportExcel(){
+  const rate=mealRate(),wb=XLSX.utils.book_new(),rows=[];
+  rows.push(['','Mess Management System — NOVEMBER 2026']);rows.push([]);
+  rows.push(['NO','Name','Room',...Array.from({length:31},(_,i)=>i+1),'Meal','Meal Rate','Meal Bill','Shopping','Utility','Deposit','Total Bill','Give & Take']);
+  data.forEach(m=>{const c=calc(m,rate);rows.push([m.no,m.name,m.room,...(m.days||[]),fmt(c.meals),rate.toFixed(2),c.bill.toFixed(2),m.shopping||0,m.utility||0,m.deposit||0,c.totalBill.toFixed(2),c.gt.toFixed(2)]);});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'November 2026');
+  XLSX.writeFile(wb,'Mess_November_2026.xlsx');
+  showToast('📊 Excel exported!','ok');
+}
+function showToast(msg,type='ok'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type+' show';setTimeout(()=>t.className='toast',3000);}
+// Auto-save every 2 min
+setInterval(saveData,120000);
+</script>
+</body>
+</html>
